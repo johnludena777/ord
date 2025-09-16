@@ -1,0 +1,51 @@
+use {super::*, crate::wallet::Wallet, std::collections::BTreeSet};
+
+#[derive(Serialize, Deserialize)]
+pub struct Output {
+  pub cardinal: u64,
+}
+
+pub(crate) fn run(options: Options) -> Result<u64> {
+  let index = Index::open(&options)?;
+  index.update()?;
+
+  let unspent_outputs = index.get_unspent_outputs(Wallet::load(&options)?)?;
+
+  let inscription_outputs = index
+    .get_inscriptions(unspent_outputs)?
+    .keys()
+    .map(|satpoint| satpoint.outpoint)
+    .collect::<BTreeSet<OutPoint>>();
+
+  let mut balance = 0;
+  for (outpoint, amount) in index.get_unspent_outputs(Wallet::load(&options)?)? {
+    if !inscription_outputs.contains(&outpoint) {
+      balance += amount.to_sat()
+    }
+  }
+
+  print_json(Output { cardinal: balance })?;
+
+  Ok(balance)
+}
+
+pub(crate) fn balance(index: &Arc<Index>, options: Options) -> Result<u64> {
+  let unspent_outputs = index.get_unspent_outputs(Wallet::load(&options)?)?;
+
+  let inscription_outputs = index
+    .get_inscriptions(unspent_outputs)?
+    .keys()
+    .map(|satpoint| satpoint.outpoint)
+    .collect::<BTreeSet<OutPoint>>();
+
+  let mut balance = 0;
+  for (outpoint, amount) in index.get_unspent_outputs(Wallet::load(&options)?)? {
+    if !inscription_outputs.contains(&outpoint) {
+      balance += amount.to_sat()
+    }
+  }
+
+  print_json(Output { cardinal: balance })?;
+
+  Ok(balance)
+}
